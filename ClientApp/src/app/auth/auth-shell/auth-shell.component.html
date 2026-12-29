@@ -1,0 +1,39 @@
+<div class="auth-page">
+  <div class="auth-layout">
+    <aside class="brand-panel">
+      <div class="brand-mark">
+        <span class="brand-badge">B</span>
+        <span class="brand-name">Bhangerwale</span>
+      </div>
+
+      <div class="brand-copy">
+        <p class="eyebrow">Unified Workspace</p>
+        <h2>Manage your account and API services from one place.</h2>
+        <p class="description">
+          Built on ASP.NET Core 8 and Angular 22 with integrated session handling and real-time
+          service access.
+        </p>
+      </div>
+
+      <ul class="highlights">
+        <li>Secure password hashing &amp; validation</li>
+        <li>Seamless API proxy integration</li>
+        <li>Responsive single-page navigation</li>
+      </ul>
+    </aside>
+
+    <main class="form-panel">
+      <div class="form-header">
+        <h1>{{ heading() }}</h1>
+        <p>{{ subtitle() }}</p>
+      </div>
+
+      <ng-content />
+
+      <p class="auth-footer">
+        {{ footerText() }}
+        <a [routerLink]="footerLinkRoute()">{{ footerLinkLabel() }}</a>
+      </p>
+    </main>
+  </div>
+</div>

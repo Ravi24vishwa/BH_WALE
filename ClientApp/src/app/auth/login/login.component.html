@@ -1,0 +1,68 @@
+<app-auth-shell
+  heading="Welcome back"
+  subtitle="Sign in to access your Bhangerwale workspace."
+  footerText="Don't have an account?"
+  footerLinkLabel="Create an account"
+  footerLinkRoute="/register"
+>
+  <form class="auth-form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+    @if (errorMessage()) {
+      <div class="alert-error" role="alert">{{ errorMessage() }}</div>
+    }
+
+    <div class="field">
+      <label for="login-email">Email address</label>
+      <div class="input-wrap">
+        <input
+          id="login-email"
+          type="email"
+          formControlName="email"
+          autocomplete="email"
+          placeholder="you@example.com"
+          [class.invalid]="hasError('email')"
+        />
+      </div>
+      @if (hasError('email', 'required')) {
+        <p class="field-error">Email address is required.</p>
+      } @else if (hasError('email', 'email')) {
+        <p class="field-error">Enter a valid email address.</p>
+      }
+    </div>
+
+    <div class="field">
+      <label for="login-password">Password</label>
+      <div class="input-wrap">
+        <input
+          id="login-password"
+          class="has-toggle"
+          [type]="showPassword() ? 'text' : 'password'"
+          formControlName="password"
+          autocomplete="current-password"
+          placeholder="Enter your password"
+          [class.invalid]="hasError('password')"
+        />
+        <button
+          type="button"
+          class="toggle-password"
+          (click)="togglePasswordVisibility()"
+          [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+          [attr.aria-pressed]="showPassword()"
+        >
+          {{ showPassword() ? 'Hide' : 'Show' }}
+        </button>
+      </div>
+      @if (hasError('password', 'required')) {
+        <p class="field-error">Password is required.</p>
+      }
+    </div>
+
+    <label class="checkbox-row">
+      <input type="checkbox" formControlName="rememberMe" />
+      <span>Keep me signed in on this device</span>
+    </label>
+
+    <button type="submit" class="submit-btn" [disabled]="isSubmitting()">
+      {{ isSubmitting() ? 'Signing in...' : 'Sign in' }}
+    </button>
+  </form>
+</app-auth-shell>

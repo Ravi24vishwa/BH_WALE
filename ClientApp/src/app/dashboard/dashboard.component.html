@@ -1,0 +1,813 @@
+<div class="dashboard-shell" [class.sidebar-collapsed]="sidebarCollapsed()">
+  @if (mobileSidebarOpen()) {
+  <div class="sidebar-backdrop" (click)="closeMobileSidebar()"></div>
+  }
+
+  <aside class="sidebar" [class.mobile-open]="mobileSidebarOpen()" aria-label="Primary navigation">
+    <div class="sidebar-header">
+      <div class="brand">
+        <button type="button" class="badge logo-toggle" (click)="toggleSidebar()"
+          [attr.aria-expanded]="!sidebarCollapsed()"
+          [attr.aria-label]="sidebarCollapsed() ? 'Open sidebar' : 'Close sidebar'"
+          [title]="sidebarCollapsed() ? 'Open sidebar' : 'Close sidebar'">
+          B
+        </button>
+        @if (!sidebarCollapsed()) {
+        <div class="brand-text">
+          <span class="brand-title">{{ dashboard()?.company?.companyName ?? 'Bhangerwale' }}</span>
+          @if (dashboard()?.company?.gstNumber; as gst) {
+          <span class="brand-meta">GSTIN: {{ gst }}</span>
+          }
+        </div>
+        }
+      </div>
+    </div>
+
+    @if (dashboard(); as data) {
+    <nav class="sidebar-nav">
+      <div class="nav-group">
+        @if (!sidebarCollapsed()) {
+        <p class="nav-label">Operations</p>
+        }
+
+        <button type="button" class="nav-item" [class.active]="activeTab() === 'overview'"
+          (click)="selectTab('overview')" title="Overview">
+          <span class="nav-icon" aria-hidden="true">◫</span>
+          @if (!sidebarCollapsed()) {
+          <span class="nav-text">Overview</span>
+          }
+        </button>
+
+        <button type="button" class="nav-item" [class.active]="activeTab() === 'materials'"
+          (click)="selectTab('materials')" title="Materials">
+          <span class="nav-icon" aria-hidden="true">◈</span>
+          @if (!sidebarCollapsed()) {
+          <span class="nav-text">Materials</span>
+          <span class="nav-count">{{ data.materials.length }}</span>
+          }
+        </button>
+
+        <button type="button" class="nav-item" [class.active]="activeTab() === 'transactions'"
+          (click)="selectTab('transactions')" title="Transactions">
+          <span class="nav-icon" aria-hidden="true">⇄</span>
+          @if (!sidebarCollapsed()) {
+          <span class="nav-text">Transactions</span>
+          <span class="nav-count">{{ data.transactions.length }}</span>
+          }
+        </button>
+
+        <button type="button" class="nav-item" [class.active]="activeTab() === 'parties'" (click)="selectTab('parties')"
+          title="Parties">
+          <span class="nav-icon" aria-hidden="true">◎</span>
+          @if (!sidebarCollapsed()) {
+          <span class="nav-text">Parties</span>
+          <span class="nav-count">{{ data.parties.length }}</span>
+          }
+        </button>
+      </div>
+
+      @if (isAdminViewActive() && data.admin) {
+      <div class="nav-group">
+        @if (!sidebarCollapsed()) {
+        <p class="nav-label admin-label">Administration</p>
+        }
+
+        <button type="button" class="nav-item admin-item" [class.active]="activeTab() === 'employees'"
+          (click)="selectTab('employees')" title="Employees">
+          <span class="nav-icon" aria-hidden="true">☺</span>
+          @if (!sidebarCollapsed()) {
+          <span class="nav-text">Employees</span>
+          <span class="nav-count">{{ data.admin.employees.length }}</span>
+          }
+        </button>
+
+        <button type="button" class="nav-item admin-item" [class.active]="activeTab() === 'expenses'"
+          (click)="selectTab('expenses')" title="Expenses">
+          <span class="nav-icon" aria-hidden="true">₹</span>
+          @if (!sidebarCollapsed()) {
+          <span class="nav-text">Expenses</span>
+          <span class="nav-count">{{ data.admin.expenses.length }}</span>
+          }
+        </button>
+
+        <button type="button" class="nav-item admin-item" [class.active]="activeTab() === 'users'"
+          (click)="selectTab('users')" title="Users & Roles">
+          <span class="nav-icon" aria-hidden="true">⌘</span>
+          @if (!sidebarCollapsed()) {
+          <span class="nav-text">Users &amp; Roles</span>
+          <span class="nav-count">{{ data.admin.users.length }}</span>
+          }
+        </button>
+      </div>
+      }
+    </nav>
+    }
+
+    <div class="sidebar-footer">
+      @if (user(); as profile) {
+      <div class="sidebar-user">
+        <span class="avatar" aria-hidden="true">{{ profile.fullName.charAt(0) | uppercase }}</span>
+        @if (!sidebarCollapsed()) {
+        <div class="sidebar-user-meta">
+          <strong>{{ profile.fullName }}</strong>
+          <span>{{ (dashboard()?.viewerRole ?? profile.role ?? 'manager') | uppercase }}</span>
+        </div>
+        }
+      </div>
+      }
+      <button type="button" class="sidebar-signout" (click)="signOut()" aria-label="Sign out" title="Sign out">
+        <svg class="signout-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+          <polyline points="16 17 21 12 16 7" />
+          <line x1="21" y1="12" x2="9" y2="12" />
+        </svg>
+        @if (!sidebarCollapsed()) {
+        <span>Sign out</span>
+        }
+      </button>
+    </div>
+  </aside>
+
+  <div class="main-area">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="mobile-menu-btn" aria-label="Open menu" (click)="toggleMobileSidebar()">
+          ☰
+        </button>
+
+        <div class="quick-actions">
+          <button type="button" class="action-btn purchase-btn" [disabled]="!dashboard()"
+            (click)="openTransactionForm('PURCHASE')">
+            + New Purchase
+          </button>
+          <button type="button" class="action-btn sale-btn" [disabled]="!dashboard()"
+            (click)="openTransactionForm('SALE')">
+            + New Sale
+          </button>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        @if (canAccessAdminView()) {
+        <div class="view-switcher" role="group" aria-label="Dashboard role view">
+          <button type="button" [class.active]="viewMode() === 'admin'" (click)="setViewMode('admin')">
+            Admin View
+          </button>
+          <button type="button" [class.active]="viewMode() === 'manager'" (click)="setViewMode('manager')">
+            Manager View
+          </button>
+        </div>
+        }
+
+        @if (user(); as profile) {
+        <div class="user-summary">
+          <span class="role-badge" [class.role-admin]="canAccessAdminView()">
+            {{ (dashboard()?.viewerRole ?? profile.role ?? 'manager') | uppercase }}
+          </span>
+          <span class="user-name">{{ profile.fullName }}</span>
+        </div>
+        }
+
+        @if (lastUpdated(); as updatedAt) {
+          <span class="sync-stamp">Updated {{ updatedAt | date: 'shortTime' }}</span>
+        }
+
+        <button
+          type="button"
+          class="ghost-btn sync-btn"
+          [class.sync-active]="autoRefresh()"
+          (click)="toggleAutoRefresh()"
+          [attr.aria-pressed]="autoRefresh()"
+          title="Automatically refresh dashboard every 30 seconds"
+        >
+          {{ autoRefresh() ? 'Auto-sync: On' : 'Auto-sync: Off' }}
+        </button>
+
+        <button type="button" class="ghost-btn" (click)="loadDashboard()" [disabled]="isLoading()">
+          {{ isLoading() ? 'Syncing...' : 'Refresh' }}
+        </button>
+        <button type="button" class="signout-btn" (click)="signOut()">Sign out</button>
+      </div>
+    </header>
+
+    <main class="content">
+      @if (isLoading() && !dashboard()) {
+      <section class="state-card">
+        <p>Loading workspace data from Bhangerwale_DB...</p>
+      </section>
+      } @else if (errorMessage()) {
+      <section class="state-card error">
+        <p role="alert">{{ errorMessage() }}</p>
+        <button type="button" class="primary-btn" (click)="loadDashboard()">Try again</button>
+      </section>
+      } @else if (dashboard(); as data) {
+      <section class="context-banner" [class.admin-banner]="isAdminViewActive()">
+        <div>
+          <p class="banner-eyebrow">
+            {{ isAdminViewActive() ? 'Admin & Governance View' : 'Manager Operations View' }}
+          </p>
+          <h1>
+            {{
+            isAdminViewActive()
+            ? 'Full Shop Overview, Payroll & Access Control'
+            : 'Daily Scrap Rates, Stock & Receipts'
+            }}
+          </h1>
+          @if (data.company) {
+          <p class="banner-address">{{ data.company.address }} · {{ data.company.phone }}</p>
+          }
+        </div>
+      </section>
+
+      @if (transactionNotice()) {
+      <div class="feedback-banner success banner-with-action">
+        <span>{{ transactionNotice() }}</span>
+        @if (lastCreatedTransaction(); as createdTx) {
+          <button
+            type="button"
+            class="receipt-action-btn"
+            [disabled]="loadingReceiptId() === createdTx.transactionId"
+            (click)="openReceipt(createdTx)"
+          >
+            {{ loadingReceiptId() === createdTx.transactionId ? 'Loading...' : 'Print Receipt' }}
+          </button>
+        }
+      </div>
+      }
+
+      @switch (activeTab()) {
+      @case ('overview') {
+      <section class="kpi-grid">
+        <button type="button" class="kpi-card interactive" (click)="openTransactionsFiltered('PURCHASE')">
+          <span class="kpi-label">Total Purchases</span>
+          <strong class="kpi-value">
+            {{
+            data.managerMetrics.totalPurchasesAmount | currency: 'INR' : 'symbol' : '1.0-2'
+            }}
+          </strong>
+          <span class="kpi-sub">{{ data.managerMetrics.purchaseCount }} purchase receipts →</span>
+        </button>
+
+        <button type="button" class="kpi-card interactive" (click)="openTransactionsFiltered('SALE')">
+          <span class="kpi-label">Total Sales</span>
+          <strong class="kpi-value">
+            {{ data.managerMetrics.totalSalesAmount | currency: 'INR' : 'symbol' : '1.0-2' }}
+          </strong>
+          <span class="kpi-sub">{{ data.managerMetrics.saleCount }} sale invoices →</span>
+        </button>
+
+        <button
+          type="button"
+          class="kpi-card interactive"
+          (click)="openTransactionsFiltered('ALL', 'UNSETTLED')"
+        >
+          <span class="kpi-label">Pending / Partial Bills</span>
+          <strong class="kpi-value">{{ data.managerMetrics.pendingOrPartialCount }}</strong>
+          <span class="kpi-sub">Receipts awaiting settlement →</span>
+        </button>
+
+        <button type="button" class="kpi-card interactive" (click)="selectTab('materials')">
+          <span class="kpi-label">Active Catalog</span>
+          <strong class="kpi-value">{{ data.managerMetrics.materialCount }} materials</strong>
+          <span class="kpi-sub">{{ data.managerMetrics.partyCount }} registered parties →</span>
+        </button>
+      </section>
+
+      @if (isAdminViewActive() && data.admin; as adminData) {
+      <section class="admin-section">
+        <div class="section-heading">
+          <h2>Admin Financial &amp; Staff Summary</h2>
+          <span class="admin-pill">Admin Only</span>
+        </div>
+
+        <div class="kpi-grid">
+          <article class="kpi-card accent-admin">
+            <span class="kpi-label">Total Shop Expenses</span>
+            <strong class="kpi-value">
+              {{ adminData.metrics.totalExpenses | currency: 'INR' : 'symbol' : '1.0-2' }}
+            </strong>
+            <span class="kpi-sub">{{ adminData.expenses.length }} logged entries</span>
+          </article>
+
+          <article class="kpi-card accent-admin">
+            <span class="kpi-label">Monthly Base Payroll</span>
+            <strong class="kpi-value">
+              {{
+              adminData.metrics.monthlyBasePayroll | currency: 'INR' : 'symbol' : '1.0-2'
+              }}
+            </strong>
+            <span class="kpi-sub">
+              {{ adminData.metrics.activeEmployeeCount }} active /
+              {{ adminData.metrics.totalEmployeeCount }} total staff
+            </span>
+          </article>
+
+          <article class="kpi-card accent-admin">
+            <span class="kpi-label">Net Cash Flow</span>
+            <strong class="kpi-value" [class.positive]="adminData.metrics.netCashFlow >= 0"
+              [class.negative]="adminData.metrics.netCashFlow < 0">
+              {{ adminData.metrics.netCashFlow | currency: 'INR' : 'symbol' : '1.0-2' }}
+            </strong>
+            <span class="kpi-sub">Sales minus Purchases &amp; Expenses</span>
+          </article>
+
+          <article class="kpi-card accent-admin">
+            <span class="kpi-label">Registered System Users</span>
+            <strong class="kpi-value">{{ adminData.users.length }}</strong>
+            <span class="kpi-sub">Across {{ adminData.availableRoles.length }} roles</span>
+          </article>
+        </div>
+      </section>
+      }
+
+      <section class="overview-split">
+        <article class="panel-card">
+          <div class="panel-header">
+            <h3>Recent Receipts</h3>
+            <button type="button" class="link-btn" (click)="selectTab('transactions')">
+              View all
+            </button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Receipt</th>
+                  <th>Party</th>
+                  <th>Type</th>
+                  <th>Total</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (tx of data.transactions.slice(0, 5); track tx.transactionId) {
+                <tr>
+                  <td class="mono">{{ tx.receiptNumber }}</td>
+                  <td>{{ tx.partyDisplayName }}</td>
+                  <td>
+                    <span class="tag" [class.tag-sale]="tx.transactionType === 'SALE'">
+                      {{ tx.transactionType }}
+                    </span>
+                  </td>
+                  <td>{{ tx.totalAmount | currency: 'INR' : 'symbol' : '1.0-2' }}</td>
+                  <td>
+                    <span class="status-dot" [attr.data-status]="tx.paymentStatus">
+                      {{ tx.paymentStatus }}
+                    </span>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      class="receipt-action-btn"
+                      [disabled]="loadingReceiptId() === tx.transactionId"
+                      (click)="openReceipt(tx)"
+                    >
+                      {{ loadingReceiptId() === tx.transactionId ? '...' : 'Print' }}
+                    </button>
+                  </td>
+                </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="panel-card">
+          <div class="panel-header">
+            <h3>Material Rate Snapshot</h3>
+            <button type="button" class="link-btn" (click)="selectTab('materials')">
+              Rate card
+            </button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Material</th>
+                  <th>Buy</th>
+                  <th>Sell</th>
+                  <th>Stock</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (mat of data.materials.slice(0, 5); track mat.materialId) {
+                <tr>
+                  <td>{{ mat.materialName }}</td>
+                  <td>{{ mat.defaultBuyRate | currency: 'INR' : 'symbol' : '1.0-2' }}</td>
+                  <td>{{ mat.defaultSellRate | currency: 'INR' : 'symbol' : '1.0-2' }}</td>
+                  <td>{{ mat.currentStock | number: '1.0-3' }} {{ mat.unit }}</td>
+                </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+      }
+
+      @case ('materials') {
+      <section class="panel-card">
+        <div class="panel-header">
+          <h2>Scrap Materials &amp; Custom Rate Card</h2>
+          <input type="search" class="search-input" placeholder="Search material or unit..."
+            [ngModel]="materialSearch()" (ngModelChange)="materialSearch.set($event)" />
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Material</th>
+                <th>Unit</th>
+                <th>Buy Rate</th>
+                <th>Sell Rate</th>
+                <th>Margin / Unit</th>
+                <th>Current Stock</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (mat of filteredMaterials(); track mat.materialId) {
+              <tr>
+                <td><strong>{{ mat.materialName }}</strong></td>
+                <td>{{ mat.unit }}</td>
+                <td>{{ mat.defaultBuyRate | currency: 'INR' : 'symbol' : '1.0-2' }}</td>
+                <td>{{ mat.defaultSellRate | currency: 'INR' : 'symbol' : '1.0-2' }}</td>
+                <td>
+                  {{
+                  mat.defaultSellRate - mat.defaultBuyRate
+                  | currency: 'INR' : 'symbol' : '1.0-2'
+                  }}
+                </td>
+                <td>{{ mat.currentStock | number: '1.0-3' }} {{ mat.unit }}</td>
+              </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+      }
+
+      @case ('transactions') {
+      <section class="panel-card">
+        <div class="panel-header">
+          <h2>Purchases &amp; Sales Receipts</h2>
+          <div class="toolbar-controls">
+            <input
+              type="search"
+              class="search-input"
+              placeholder="Search receipt # or party..."
+              [ngModel]="transactionSearch()"
+              (ngModelChange)="transactionSearch.set($event)"
+            />
+            <div class="filter-pills">
+              @for (filter of ['ALL', 'PURCHASE', 'SALE']; track filter) {
+              <button type="button" [class.active]="transactionTypeFilter() === filter"
+                (click)="transactionTypeFilter.set($any(filter))">
+                {{ filter }}
+              </button>
+              }
+            </div>
+            <select
+              class="role-select"
+              aria-label="Filter by payment status"
+              [ngModel]="transactionStatusFilter()"
+              (ngModelChange)="transactionStatusFilter.set($event)"
+            >
+              <option value="ALL">All Statuses</option>
+              <option value="PAID">Paid</option>
+              <option value="PARTIAL">Partial</option>
+              <option value="PENDING">Pending</option>
+              <option value="UNSETTLED">Pending &amp; Partial</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Receipt #</th>
+                <th>Party / Walk-in</th>
+                <th>Type</th>
+                <th>Subtotal</th>
+                <th>Tax</th>
+                <th>Total</th>
+                <th>Payment</th>
+                <th>Date</th>
+                <th class="actions-col">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (tx of filteredTransactions(); track tx.transactionId) {
+              <tr>
+                <td class="mono">{{ tx.receiptNumber }}</td>
+                <td>{{ tx.partyDisplayName }}</td>
+                <td>
+                  <span class="tag" [class.tag-sale]="tx.transactionType === 'SALE'">
+                    {{ tx.transactionType }}
+                  </span>
+                </td>
+                <td>{{ tx.subtotalAmount | currency: 'INR' : 'symbol' : '1.0-2' }}</td>
+                <td>{{ tx.taxAmount | currency: 'INR' : 'symbol' : '1.0-2' }}</td>
+                <td><strong>{{ tx.totalAmount | currency: 'INR' : 'symbol' : '1.0-2' }}</strong></td>
+                <td>
+                  <span class="status-dot" [attr.data-status]="tx.paymentStatus">
+                    {{ tx.paymentStatus }}
+                  </span>
+                </td>
+                <td>{{ tx.transactionTimestamp | date: 'mediumDate' }}</td>
+                <td class="actions-col">
+                  <button
+                    type="button"
+                    class="receipt-action-btn"
+                    [disabled]="loadingReceiptId() === tx.transactionId"
+                    (click)="openReceipt(tx)"
+                  >
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <polyline points="6 9 6 2 18 2 18 9" />
+                      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                      <rect x="6" y="14" width="12" height="8" />
+                    </svg>
+                    <span>{{ loadingReceiptId() === tx.transactionId ? 'Loading...' : 'Print Receipt' }}</span>
+                  </button>
+                </td>
+              </tr>
+              } @empty {
+              <tr>
+                <td colspan="9" class="empty-cell">No matching receipts found.</td>
+              </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+      }
+
+      @case ('parties') {
+      <section class="panel-card">
+        <div class="panel-header">
+          <h2>Suppliers &amp; Buyers Directory</h2>
+          <div class="toolbar-controls">
+            <input
+              type="search"
+              class="search-input"
+              placeholder="Search name, phone, or GST..."
+              [ngModel]="partySearch()"
+              (ngModelChange)="partySearch.set($event)"
+            />
+            <div class="filter-pills">
+              @for (filter of ['ALL', 'SUPPLIER', 'BUYER', 'BOTH']; track filter) {
+              <button type="button" [class.active]="partyTypeFilter() === filter"
+                (click)="partyTypeFilter.set($any(filter))">
+                {{ filter }}
+              </button>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Party Name</th>
+                <th>Type</th>
+                <th>Phone</th>
+                <th>GST Number</th>
+                <th>Address</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (party of filteredParties(); track party.partyId) {
+              <tr>
+                <td><strong>{{ party.partyName }}</strong></td>
+                <td><span class="tag">{{ party.partyType }}</span></td>
+                <td>{{ party.phone ?? '—' }}</td>
+                <td class="mono">{{ party.gstNumber ?? 'Unregistered' }}</td>
+                <td>{{ party.address ?? '—' }}</td>
+              </tr>
+              } @empty {
+              <tr>
+                <td colspan="5" class="empty-cell">No matching parties found.</td>
+              </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+      }
+
+      @case ('employees') {
+      @if (isAdminViewActive() && data.admin; as adminData) {
+      <section class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2>Employees &amp; Payroll</h2>
+            <p class="panel-sub">
+              Active monthly payroll:
+              <strong>
+                {{
+                adminData.metrics.monthlyBasePayroll | currency: 'INR' : 'symbol' : '1.0-2'
+                }}
+              </strong>
+            </p>
+          </div>
+          <span class="admin-pill">Admin Only</span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Full Name</th>
+                <th>Shop Role</th>
+                <th>Phone</th>
+                <th>Base Salary</th>
+                <th>Joined</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (emp of adminData.employees; track emp.employeeId) {
+              <tr>
+                <td><strong>{{ emp.fullName }}</strong></td>
+                <td>{{ emp.role ?? '—' }}</td>
+                <td>{{ emp.phone ?? '—' }}</td>
+                <td>{{ emp.baseSalary | currency: 'INR' : 'symbol' : '1.0-2' }}</td>
+                <td>{{ emp.joinedDate }}</td>
+                <td>
+                  <span class="status-dot" [attr.data-status]="emp.isActive ? 'PAID' : 'PENDING'">
+                    {{ emp.isActive ? 'ACTIVE' : 'INACTIVE' }}
+                  </span>
+                </td>
+              </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+      }
+      }
+
+      @case ('expenses') {
+      @if (isAdminViewActive() && data.admin; as adminData) {
+      <section class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2>Shop Expenses</h2>
+            <p class="panel-sub">
+              Total recorded expenses:
+              <strong>
+                {{ adminData.metrics.totalExpenses | currency: 'INR' : 'symbol' : '1.0-2' }}
+              </strong>
+            </p>
+          </div>
+          <div class="filter-pills">
+            <button type="button" [class.active]="expenseCategoryFilter() === 'ALL'"
+              (click)="expenseCategoryFilter.set('ALL')">
+              ALL
+            </button>
+            @for (cat of expenseCategories(); track cat) {
+            <button type="button" [class.active]="expenseCategoryFilter() === cat"
+              (click)="expenseCategoryFilter.set(cat)">
+              {{ cat }}
+            </button>
+            }
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Description</th>
+                <th>Employee</th>
+                <th>Amount</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (exp of filteredExpenses(); track exp.expenseId) {
+              <tr>
+                <td><span class="tag">{{ exp.category }}</span></td>
+                <td>{{ exp.description ?? '—' }}</td>
+                <td>{{ exp.employeeName ?? '—' }}</td>
+                <td><strong>{{ exp.amount | currency: 'INR' : 'symbol' : '1.0-2' }}</strong></td>
+                <td>{{ exp.expenseTimestamp | date: 'mediumDate' }}</td>
+              </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+      }
+      }
+
+      @case ('users') {
+      @if (isAdminViewActive() && data.admin; as adminData) {
+      <section class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2>Users &amp; Role Access Control</h2>
+            <p class="panel-sub">
+              Assign system roles (`super_admin`, `admin`, `manager`) and account status.
+            </p>
+          </div>
+          <span class="admin-pill">Admin Only</span>
+        </div>
+
+        @if (userActionMessage()) {
+        <div class="feedback-banner success">{{ userActionMessage() }}</div>
+        }
+        @if (userActionError()) {
+        <div class="feedback-banner error" role="alert">{{ userActionError() }}</div>
+        }
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Active</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (account of adminData.users; track account.userId) {
+              <tr>
+                <td><strong>{{ account.fullName }}</strong></td>
+                <td>{{ account.email }}</td>
+                <td>
+                  <select class="role-select" #roleSelect [value]="account.roleName" [disabled]="
+                                account.userId === user()?.id ||
+                                (data.viewerRole !== 'super_admin' &&
+                                  account.roleName === 'super_admin')
+                              ">
+                    @for (roleOption of adminData.availableRoles; track roleOption.roleId) {
+                    <option [value]="roleOption.roleName" [disabled]="
+                                    data.viewerRole !== 'super_admin' &&
+                                    roleOption.roleName === 'super_admin'
+                                  ">
+                      {{ roleOption.roleName }}
+                    </option>
+                    }
+                  </select>
+                </td>
+                <td>
+                  <input type="checkbox" #activeBox [checked]="account.isActive" [disabled]="
+                                account.userId === user()?.id ||
+                                (data.viewerRole !== 'super_admin' &&
+                                  account.roleName === 'super_admin')
+                              " />
+                </td>
+                <td>
+                  <button type="button" class="small-btn" [disabled]="
+                                savingUserId() === account.userId ||
+                                account.userId === user()?.id ||
+                                (data.viewerRole !== 'super_admin' &&
+                                  account.roleName === 'super_admin')
+                              " (click)="saveUserAccess(account, roleSelect.value, activeBox.checked)">
+                    {{ savingUserId() === account.userId ? 'Saving...' : 'Save' }}
+                  </button>
+                </td>
+              </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+      }
+      }
+      }
+
+      @if (modalMode(); as mode) {
+      <app-transaction-modal [initialType]="mode" [materials]="data.materials" [parties]="data.parties"
+        (closed)="closeTransactionForm()" (created)="onTransactionCreated($event)" />
+      }
+      }
+    </main>
+  </div>
+</div>
+
+@if (activeReceipt(); as receipt) {
+  <app-receipt-modal
+    [receipt]="receipt"
+    [fallbackNotice]="receiptFallbackNotice()"
+    (closed)="closeReceipt()"
+  />
+}

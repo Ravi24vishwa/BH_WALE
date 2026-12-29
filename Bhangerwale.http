@@ -1,0 +1,28 @@
+@Bhangerwale_HostAddress = http://localhost:5091
+
+GET {{Bhangerwale_HostAddress}}/api/weatherforecast/
+Accept: application/json
+
+###
+
+POST {{Bhangerwale_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "Alex Sharma",
+  "email": "alex@example.com",
+  "password": "Password123!"
+}
+
+###
+
+POST {{Bhangerwale_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "alex@example.com",
+  "password": "Password123!",
+  "rememberMe": true
+}
+
+###

@@ -1,0 +1,157 @@
+<div class="modal-backdrop" (click)="closed.emit()">
+  <section
+    class="modal-card"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="receipt-modal-title"
+    (click)="$event.stopPropagation()"
+  >
+    <header class="modal-toolbar no-print">
+      <div>
+        <p class="eyebrow">Real-World Printable Receipt</p>
+        <h2 id="receipt-modal-title">{{ receipt().receiptNumber }}</h2>
+      </div>
+
+      <div class="toolbar-actions">
+        <div class="format-toggle" role="group" aria-label="Receipt print format">
+          <button
+            type="button"
+            [class.active]="printFormat() === 'a4'"
+            (click)="setPrintFormat('a4')"
+          >
+            Standard A4
+          </button>
+          <button
+            type="button"
+            [class.active]="printFormat() === 'thermal'"
+            (click)="setPrintFormat('thermal')"
+          >
+            80mm Thermal
+          </button>
+        </div>
+
+        <button type="button" class="print-btn" (click)="printReceipt()">
+          Print Receipt
+        </button>
+        <button type="button" class="close-btn" aria-label="Close receipt" (click)="closed.emit()">
+          ✕
+        </button>
+      </div>
+    </header>
+
+    @if (fallbackNotice()) {
+      <div class="notice-banner no-print">{{ fallbackNotice() }}</div>
+    }
+
+    <article
+      id="printable-receipt"
+      class="receipt-sheet"
+      [class.thermal]="printFormat() === 'thermal'"
+    >
+      @if (receipt().company; as company) {
+        <header class="sheet-header">
+          <h1>{{ company.companyName }}</h1>
+          <p>{{ company.address }}</p>
+          <p>
+            Phone: {{ company.phone }}
+            @if (company.gstNumber) {
+              · GSTIN: <span class="mono">{{ company.gstNumber }}</span>
+            }
+          </p>
+        </header>
+      }
+
+      <div class="doc-title-row">
+        <strong>
+          {{ receipt().transactionType === 'SALE' ? 'TAX INVOICE / SALE RECEIPT' : 'SCRAP PURCHASE RECEIPT' }}
+        </strong>
+        <span class="status-pill">{{ receipt().paymentStatus }}</span>
+      </div>
+
+      <div class="meta-grid">
+        <div>
+          <span class="meta-label">Receipt No.</span>
+          <strong class="mono">{{ receipt().receiptNumber }}</strong>
+        </div>
+        <div>
+          <span class="meta-label">Date &amp; Time</span>
+          <strong>{{ receipt().transactionTimestamp | date: 'medium' }}</strong>
+        </div>
+        <div class="party-block">
+          <span class="meta-label">
+            {{ receipt().transactionType === 'SALE' ? 'Billed To (Buyer)' : 'Received From (Seller)' }}
+          </span>
+          <strong>{{ receipt().partyName }}</strong>
+          @if (receipt().partyPhone) {
+            <span class="party-detail">Phone: {{ receipt().partyPhone }}</span>
+          }
+          @if (receipt().partyGstNumber) {
+            <span class="party-detail">GSTIN: {{ receipt().partyGstNumber }}</span>
+          }
+          @if (receipt().partyAddress) {
+            <span class="party-detail">{{ receipt().partyAddress }}</span>
+          }
+        </div>
+      </div>
+
+      <table class="items-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Material</th>
+            <th class="num">Qty</th>
+            <th class="num">Rate</th>
+            <th class="num">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of receipt().items; track item.itemId; let idx = $index) {
+            <tr>
+              <td>{{ idx + 1 }}</td>
+              <td>{{ item.materialName }}</td>
+              <td class="num">{{ item.quantity | number: '1.0-3' }} {{ item.unit }}</td>
+              <td class="num">{{ item.appliedRate | currency: 'INR' : 'symbol' : '1.0-2' }}</td>
+              <td class="num"><strong>{{ item.lineTotal | currency: 'INR' : 'symbol' : '1.0-2' }}</strong></td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="empty-items">
+                Line-item breakdown unavailable. Restart backend to load itemized rows.
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <div class="totals-box">
+        <div>
+          <span>Subtotal</span>
+          <span>{{ receipt().subtotalAmount | currency: 'INR' : 'symbol' : '1.0-2' }}</span>
+        </div>
+        <div>
+          <span>Tax / GST</span>
+          <span>{{ receipt().taxAmount | currency: 'INR' : 'symbol' : '1.0-2' }}</span>
+        </div>
+        <div class="grand-total">
+          <span>Grand Total</span>
+          <strong>{{ receipt().totalAmount | currency: 'INR' : 'symbol' : '1.0-2' }}</strong>
+        </div>
+      </div>
+
+      <div class="signatures">
+        <div>
+          <span class="sig-line"></span>
+          <span>Party / Seller Signature</span>
+        </div>
+        <div>
+          <span class="sig-line"></span>
+          <span>Authorised Signatory</span>
+        </div>
+      </div>
+
+      <footer class="sheet-footer">
+        <p>{{ receipt().company?.footerNote || 'Thank you for your business!' }}</p>
+      </footer>
+    </article>
+  </section>
+</div>

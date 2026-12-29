@@ -1,0 +1,196 @@
+<div class="modal-backdrop" (click)="closed.emit()">
+  <section
+    class="modal-card"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="tx-modal-title"
+    (click)="$event.stopPropagation()"
+  >
+    <header class="modal-header">
+      <div>
+        <p class="eyebrow">
+          {{ transactionType() === 'PURCHASE' ? 'Scrap Purchase Entry' : 'Scrap Sale Invoice' }}
+        </p>
+        <h2 id="tx-modal-title">
+          {{ transactionType() === 'PURCHASE' ? 'New Purchase Receipt' : 'New Sale Receipt' }}
+        </h2>
+      </div>
+
+      <div class="header-controls">
+        <div class="type-toggle" role="group" aria-label="Transaction type">
+          <button
+            type="button"
+            [class.active-purchase]="transactionType() === 'PURCHASE'"
+            (click)="setType('PURCHASE')"
+          >
+            Purchase
+          </button>
+          <button
+            type="button"
+            [class.active-sale]="transactionType() === 'SALE'"
+            (click)="setType('SALE')"
+          >
+            Sale
+          </button>
+        </div>
+
+        <button type="button" class="close-btn" aria-label="Close modal" (click)="closed.emit()">
+          ✕
+        </button>
+      </div>
+    </header>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @if (errorMessage()) {
+        <div class="alert-error" role="alert">{{ errorMessage() }}</div>
+      }
+
+      <div class="meta-grid">
+        <div class="field">
+          <label for="tx-party">
+            {{ transactionType() === 'PURCHASE' ? 'Supplier / Seller' : 'Buyer / Party' }}
+          </label>
+          <select
+            id="tx-party"
+            formControlName="partyId"
+            (change)="onPartySelectionChange($any($event.target).value)"
+          >
+            @for (party of relevantParties(); track party.partyId) {
+              <option [value]="party.partyId">
+                {{ party.partyName }} ({{ party.partyType }})
+              </option>
+            }
+            <option value="WALKIN">Walk-in Customer (One-time)</option>
+          </select>
+        </div>
+
+        @if (isWalkin()) {
+          <div class="field">
+            <label for="tx-walkin">Walk-in Customer Name</label>
+            <input
+              id="tx-walkin"
+              type="text"
+              formControlName="walkinCustomerName"
+              placeholder="e.g. Mahesh Walk-in"
+            />
+          </div>
+        }
+
+        <div class="field">
+          <label for="tx-status">Payment Status</label>
+          <select id="tx-status" formControlName="paymentStatus">
+            <option value="PAID">PAID</option>
+            <option value="PARTIAL">PARTIAL</option>
+            <option value="PENDING">PENDING</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="tx-tax">GST / Tax (%)</label>
+          <input id="tx-tax" type="number" step="0.5" min="0" max="100" formControlName="taxPercent" />
+        </div>
+      </div>
+
+      <div class="items-section">
+        <div class="items-header">
+          <h3>Line Items</h3>
+          <button type="button" class="add-line-btn" (click)="addItemRow()">+ Add Item</button>
+        </div>
+
+        <div class="items-list" formArrayName="items">
+          @for (row of itemsArray.controls; track $index) {
+            <div class="item-row" [formGroupName]="$index">
+              <div class="field">
+                <label [for]="'mat-' + $index">Material</label>
+                <select
+                  [id]="'mat-' + $index"
+                  formControlName="materialId"
+                  (change)="onMaterialChange($index)"
+                >
+                  @for (mat of materials(); track mat.materialId) {
+                    <option [value]="mat.materialId">
+                      {{ mat.materialName }} (Stock: {{ mat.currentStock | number: '1.0-3' }}
+                      {{ mat.unit }})
+                    </option>
+                  }
+                </select>
+              </div>
+
+              <div class="field">
+                <label [for]="'qty-' + $index">Quantity</label>
+                <input
+                  [id]="'qty-' + $index"
+                  type="number"
+                  step="0.001"
+                  min="0.001"
+                  formControlName="quantity"
+                />
+              </div>
+
+              <div class="field">
+                <label [for]="'rate-' + $index">Rate (₹)</label>
+                <input
+                  [id]="'rate-' + $index"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  formControlName="appliedRate"
+                />
+              </div>
+
+              <div class="line-total">
+                <span>Line Total</span>
+                <strong>{{ lineTotal($index) | currency: 'INR' : 'symbol' : '1.0-2' }}</strong>
+              </div>
+
+              <button
+                type="button"
+                class="remove-btn"
+                aria-label="Remove item"
+                [disabled]="itemsArray.length <= 1"
+                (click)="removeItemRow($index)"
+              >
+                Remove
+              </button>
+            </div>
+          }
+        </div>
+      </div>
+
+      <footer class="modal-footer">
+        <div class="totals-summary">
+          <div>
+            <span>Subtotal</span>
+            <strong>{{ subtotalAmount() | currency: 'INR' : 'symbol' : '1.0-2' }}</strong>
+          </div>
+          <div>
+            <span>Tax ({{ form.controls.taxPercent.value }}%)</span>
+            <strong>{{ taxAmount() | currency: 'INR' : 'symbol' : '1.0-2' }}</strong>
+          </div>
+          <div class="grand">
+            <span>Total</span>
+            <strong>{{ grandTotal() | currency: 'INR' : 'symbol' : '1.0-2' }}</strong>
+          </div>
+        </div>
+
+        <div class="footer-actions">
+          <button type="button" class="cancel-btn" (click)="closed.emit()">Cancel</button>
+          <button
+            type="submit"
+            class="save-btn"
+            [class.sale]="transactionType() === 'SALE'"
+            [disabled]="isSubmitting()"
+          >
+            {{
+              isSubmitting()
+                ? 'Saving...'
+                : transactionType() === 'PURCHASE'
+                  ? 'Save Purchase'
+                  : 'Save Sale'
+            }}
+          </button>
+        </div>
+      </footer>
+    </form>
+  </section>
+</div>
